@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AMC Monitoring System - Bottling Plants</title>
+    
+    <!-- External Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.22.5/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        /* Custom icon styles */
+        .icon { 
+            width: 20px; 
+            height: 20px; 
+            stroke-width: 2; 
+            display: inline-block;
+        }
+        .icon-lg { 
+            width: 24px; 
+            height: 24px; 
+            stroke-width: 2; 
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+        /* Loading animation */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-size: 18px;
+            color: #6B7280;
+        }
+    </style>
+</head>
+<body>
+    <div id="root">
+        <div class="loading">Loading AMC Monitoring System...</div>
+    </div>
+    
+    <script type="text/babel">
+        // Simple SVG Icons Component
+        const Icons = {
+            Calendar: () => (
+                <svg className="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                </svg>
+            ),
+            FileText: () => (
+                <svg className="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                </svg>
+            ),
+            AlertTriangle: () => (
+                <svg className="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.728-.833-2.498 0L4.316 16.5C3.546 17.333 4.508 19 6.048 19z"></path>
+                </svg>
+            ),
+            CheckCircle: () => (
+                <svg className="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            ),
+            Clock: () => (
+                <svg className="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            ),
+            Plus: () => (
+                <svg className="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4"></path>
+                </svg>
+            ),
+            Edit2: () => (
+                <svg className="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                </svg>
+            ),
+            Upload: () => (
+                <svg className="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                </svg>
+            ),
+            Download: () => (
+                <svg className="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                </svg>
+            )
+        };
+
+        // Main AMC Monitoring Application
+        const AMCMonitoringApp = () => {
+            const [activeTab, setActiveTab] = React.useState('dashboard');
+            const [showModal, setShowModal] = React.useState(false);
+            const [modalType, setModalType] = React.useState('');
+            const [selectedSite, setSelectedSite] = React.useState(null);
+            const [formData, setFormData] = React.useState({});
+
+            // Sample Data - Replace with your actual data
+            const [sites, setSites] = React.useState([
+                {
+                    id: 1,
+                    poNumber: 'PO/IOCL/2024/001',
+                    siteName: 'IOCL Bottling Plant - Mumbai',
+                    company: 'IOCL',
+                    location: 'Mumbai, Maharashtra',
+                    contractStartDate: '2024-01-01',
+                    contractEndDate: '2024-12-31',
+                    totalVisits: 12,
+                    completedVisits: 8,
+                    nextVisitDue: '2024-09-15',
+                    status: 'Active',
+                    contactPerson: 'Mr. Rajesh Kumar',
+                    contactNumber: '+91-9876543210'
+                },
+                {
+                    id: 2,
+                    poNumber: 'PO/BPCL/2024/002',
+                    siteName: 'BPCL Bottling Plant - Delhi',
+                    company: 'BPCL',
+                    location: 'Delhi, NCR',
+                    contractStartDate: '2024-02-01',
+                    contractEndDate: '2025-01-31',
+                    totalVisits: 10,
+                    completedVisits: 5,
+                    nextVisitDue: '2024-08-30',
+                    status: 'Active',
+                    contactPerson: 'Ms. Priya Singh',
+                    contactNumber: '+91-9876543211'
+                },
+                {
+                    id: 3,
+                    poNumber: 'PO/HPCL/2024/003',
+                    siteName: 'HPCL Bottling Plant - Chennai',
+                    company: 'HPCL',
+                    location: 'Chennai, Tamil Nadu',
+                    contractStartDate: '2024-03-01',
+                    contractEndDate: '2025-02-28',
+                    totalVisits: 8,
+                    completedVisits: 3,
+                    nextVisitDue: '2024-09-01',
+                    status: 'Active',
+                    contactPerson: 'Mr. Suresh Kumar',
+                    contactNumber: '+91-9876543212'
+                }
+            ]);
+
+            const [visits, setVisits] = React.useState([
+                {
+                    id: 1,
+                    siteId: 1,
+                    visitDate: '2024-08-01',
+                    visitType: 'Preventive Maintenance',
+                    engineerName: 'John Doe',
+                    status: 'Completed',
+                    reportUploaded: true,
+                    sparesUsed: [
+                        { name: 'Motor Bearing', quantity: 2, unitCost: 1500 },
+                        { name: 'Conveyor Belt', quantity: 1, unitCost: 8000 }
+                    ],
+                    workDescription: 'Routine maintenance and belt replacement',
+                    nextVisitDate: '2024-09-01'
+                },
+                {
+                    id: 2,
+                    siteId: 2,
+                    visitDate: '2024-07-15',
+                    visitType: 'Corrective Maintenance',
+                    engineerName: 'Jane Smith',
+                    status: 'Completed',
+                    reportUploaded: true,
+                    sparesUsed: [
+                        { name: 'Pump Seal', quantity: 1, unitCost: 2500 }
+                    ],
+                    workDescription: 'Fixed pump seal leakage',
+                    nextVisitDate: '2024-08-15'
+                }
+            ]);
+
+            const [spares, setSpares] = React.useState([
+                {
+                    id: 1,
+                    name: 'Motor Bearing',
+                    category: 'Mechanical',
+                    totalStock: 50,
+                    consumed: 15,
+                    available: 35,
+                    unitCost: 1500,
+                    reorderLevel: 10,
+                    supplier: 'ABC Bearings Ltd'
+                },
+                {
+                    id: 2,
+                    name: 'Conveyor Belt',
+                    category: 'Mechanical',
+                    totalStock: 20,
+                    consumed: 5,
+                    available: 15,
+                    unitCost: 8000,
+                    reorderLevel: 5,
+                    supplier: 'XYZ Conveyors'
+                },
+                {
+                    id: 3,
+                    name: 'Pump Seal',
+                    category: 'Sealing',
+                    totalStock: 30,
+                    consumed: 8,
+                    available: 22,
+                    unitCost: 2500,
+                    reorderLevel: 8,
+                    supplier: 'Seal Tech India'
+                }
+            ]);
+
+            // Calculate dashboard statistics
+            const dashboardStats = {
+                totalSites: sites.length,
+                activeSites: sites.filter(site => site.status === 'Active').length,
+                overdue: sites.filter(site => new Date(site.nextVisitDue) < new Date()).length,
+                completedThisMonth: visits.filter(visit => {
+                    const visitDate = new Date(visit.visitDate);
+                    const currentMonth = new Date().getMonth();
+                    return visitDate.getMonth() === currentMonth && visit.status === 'Completed';
+                }).length
+            };
+
+            // Modal functions
+            const openModal = (type, site = null) => {
+                setModalType(type);
+                setSelectedSite(site);
+                setShowModal(true);
+                setFormData(site || {});
+            };
+
+            const closeModal = () => {
+                setShowModal(false);
+                setFormData({});
+                setSelectedSite(null);
+            };
+
+            const handleInputChange = (e) => {
+                const { name, value } = e.target;
+                setFormData(prev => ({ ...prev, [name]: value }));
+            };
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                if (modalType === 'site') {
+                    if (selectedSite) {
+                        setSites(prev => prev.map(site => 
+                            site.id === selectedSite.id ? { ...site, ...formData } : site
+                        ));
+                        alert('Site updated successfully!');
+                    } else {
+                        setSites(prev => [...prev, { 
+                            ...formData, 
+                            id: Date.now(),
+                            status: 'Active',
+                            completedVisits: 0
+                        }]);
+                        alert('New site added successfully!');
+                    }
+                } else if (modalType === 'visit') {
+                    setVisits(prev => [...prev, {
+                        ...formData,
+                        id: Date.now(),
+                        status: 'Completed',
+                        reportUploaded: false
+                    }]);
+                    alert('Visit record added successfully!');
+                }
+                closeModal();
+            };
+
+            const getStatusColor = (status) => {
+                switch(status) {
+                    case 'Active': return 'text-green-600 bg-green-100';
+                    case 'Completed': return 'text-blue-600 bg-blue-100';
+                    case 'Overdue': return 'text-red-600 bg-red-100';
+                    case 'Pending': return 'text-yellow-600 bg-yellow-100';
+                    default: return 'text-gray-600 bg-gray-100';
+                }
+            };
+
+            // Dashboard component
+            const renderDashboard = () => (
+                <div className="space-y-6">
+                    {/* Statistics Cards */}
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                        <div className="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
+                            <div className="flex items-center">
+                                <div className="p-3 rounded-full bg-blue-100 text-blue-600">
+                                    <Icons.FileText />
+                                </div>
+                                <div className="ml-4">
+                                    <p className="text-sm font-medium text-gray-600">Total Sites</p>
+                                    <p className="text-2xl font-semibold text-gray-900">{dashboardStats.totalSites}</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div className="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
+                            <div className="flex items-center">
+                                <div className="p-3 rounded-full bg-green-100 text-green-600">
+                                    <Icons.CheckCircle />
+                                </div>
+                                <div className="ml-4">
+                                    <p className="text-sm font-medium text-gray-600">Active Sites</p>
+                                    <p className="text-2xl font-semibold text-gray-900">{dashboardStats.activeSites}</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div className="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
+                            <div className="flex items-center">
+                                <div className="p-3 rounded-full bg-red-100 text-red-600">
+                                    <Icons.AlertTriangle />
+                                </div>
+                                <div className="ml-4">
+                                    <p className="text-sm font-medium text-gray-600">Overdue Visits</p>
+                                    <p className="text-2xl font-semibold text-gray-900">{dashboardStats.overdue}</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div className="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
+                            <div className="flex items-center">
+                                <div className="p-3 rounded-full bg-purple-100 text-purple-600">
+                                    <Icons.Clock />
+                                </div>
+                                <div className="ml-4">
+                                    <p className="text-sm font-medium text-gray-600">Completed This Month</p>
+                                    <p className="text-2xl font-semibold text-gray-900">{dashboardStats.completedThisMonth}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Recent Activities */}
+                    <div className="bg-white rounded-lg shadow-md p-6">
+                        <h3 className="text-lg font-semibold text-gray-900 mb-4">Recent Activities</h3>
+                        <div className="space-y-3">
+                            {visits.slice(0, 5).map(visit => {
+                                const site = sites.find(s => s.id === visit.siteId);
+                                return (
+                                    <div key={visit.id} className="flex items-center justify-between py-3 border-b border-gray-100 last:border-b-0">
+                                        <div>
+                                            <p className="font-medium text-gray-900">{site?.siteName || 'Unknown Site'}</p>
+                                            <p className="text-sm text-gray-600">{visit.visitType} - {visit.visitDate}</p>
+                                            <p className="text-xs text-gray-500">Engineer: {visit.engineerName}</p>
+                                        </div>
+                                        <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(visit.status)}`}>
+                                            {visit.status}
+                                        </span>
+                                    </div>
+                                );
+                            })}
+                            {visits.length === 0 && (
+                                <p className="text-gray-500 text-center py-4">No recent activities found</p>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Upcoming Visits Alert */}
+                    <div className="bg-white rounded-lg shadow-md p-6">
+                        <h3 className="text-lg font-semibold text-gray-900 mb-4">Upcoming Visits</h3>
+                        <div className="space-y-3">
+                            {sites
+                                .filter(site => {
+                                    const dueDate = new Date(site.nextVisitDue);
+                                    const today = new Date();
+                                    const daysUntil = Math.ceil((dueDate - today) / (1000 * 60 * 60 * 24));
+                                    return daysUntil <= 30; // Show visits due in next 30 days
+                                })
+                                .sort((a, b) => new Date(a.nextVisitDue) - new Date(b.nextVisitDue))
+                                .map(site => {
+                                    const daysUntilDue = Math.ceil((new Date(site.nextVisitDue) - new Date()) / (1000 * 60 * 60 * 24));
+                                    const isOverdue = daysUntilDue < 0;
+                                    const isUrgent = daysUntilDue <= 7 && daysUntilDue >= 0;
+                                    
+                                    return (
+                                        <div key={site.id} className={`p-4 rounded-lg border-l-4 ${
+                                            isOverdue ? 'bg-red-50 border-red-500' : 
+                                            isUrgent ? 'bg-yellow-50 border-yellow-500' : 
+                                            'bg-blue-50 border-blue-500'
+                                        }`}>
+                                            <div className="flex items-center justify-between">
+                                                <div>
+                                                    <h4 className="font-medium text-gray-900">{site.siteName}</h4>
+                                                    <p className="text-sm text-gray-600">{site.company} - PO: {site.poNumber}</p>
+                                                    <p className="text-sm text-gray-500">Contact: {site.contactPerson}</p>
+                                                </div>
+                                                <div className="text-right">
+                                                    <div className={`font-medium text-sm ${
+                                                        isOverdue ? 'text-red-600' : 
+                                                        isUrgent ? 'text-yellow-600' : 
+                                                        'text-blue-600'
+                                                    }`}>
+                                                        {isOverdue ? `${Math.abs(daysUntilDue)} days overdue` : 
+                                                         daysUntilDue === 0 ? 'Due today' :
+                                                         `${daysUntilDue} days left`}
+                                                    </div>
+                                                    <div className="text-xs text-gray-500">Due: {site.nextVisitDue}</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            {sites.filter(site => {
+                                const daysUntil = Math.ceil((new Date(site.nextVisitDue) - new Date()) / (1000 * 60 * 60 * 24));
+                                return daysUntil <= 30;
+                            }).length === 0 && (
+                                <div className="text-center py-8 text-gray-500">
+                                    <Icons.CheckCircle />
+                                    <p className="mt-2">No upcoming visits in the next 30 days</p>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+
+            // Sites management component
+            const renderSites = () => (
+                <div className="space-y-6">
+                    <div className="flex justify-between items-center">
+                        <h2 className="text-xl font-semibold text-gray-900">Sites Management</h2>
+                        <button 
+                            onClick={() => openModal('site')}
+                            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center gap-2 transition-colors"
+                        >
+                            <Icons.Plus />
+                            Add New Site
+                        </button>
+                    </div>
+                    
+                    <div className="bg-white rounded-lg shadow-md overflow-hidden">
+                        <div className="overflow-x-auto">
+                            <table className="min-w-full divide-y divide-gray-200">
+                                <thead className="bg-gray-50">
+                                    <tr>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Site Details</th>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">PO Number</th>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Contract Period</th>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Visit Progress</th>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Next Visit</th>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="bg-white divide-y divide-gray-200">
+                                    {sites.map(site => (
+                                        <tr key={site.id} className="hover:bg-gray-50 transition-colors">
+                                            <td className="px-6 py-4 whitespace-nowrap">
+                                                <div>
+                                                    <div className="text-sm font-medium text-gray-900">{site.siteName}</div>
+                                                    <div className="text-sm text-gray-500">{site.company} - {site.location}</div>
+                                                    <div className="text-xs text-gray-400">Contact: {site.contactPerson}</div>
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-mono">{site.poNumber}</td>
+                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                                <div>{site.contractStartDate}</div>
+                                                <div className="text-xs">to {site.contractEndDate}</div>
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap">
+                                                <div className="text-sm text-gray-900 mb-1">{site.completedVisits}/{site.totalVisits} visits</div>
+                                                <div className="w-full bg-gray-200 rounded-full h-2">
+                                                    <div 
+                                                        className="bg-blue-600 h-2 rounded-full transition-all duration-300" 
+                                                        style={{width: `${(site.completedVisits/site.totalVisits)*100}%`}}
+                                                    ></div>
+                                                </div>
+                                                <div className="text-xs text-gray-500 mt-1">{Math.round((site.completedVisits/site.totalVisits)*100)}% complete</div>
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap">
+                                                <div className="text-sm text-gray-900">{site.nextVisitDue}</div>
+                                                <div className="text-xs text-gray-500">
+                                                    {(() => {
+                                                        const days = Math.ceil((new Date(site.nextVisitDue) - new Date()) / (1000 * 60 * 60 * 24));
+                                                        if (days < 0) return `${Math.abs(days)} days overdue`;
+                                                        if (days === 0) return 'Due today';
+                                                        return `${days} days left`;
+                                                    })()}
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap">
+                                                <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(site.status)}`}>
+                                                    {site.status}
+                                                </span>
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                <button 
+                                                    onClick={() => openModal('site', site)}
+                                                    className="text-blue-600 hover:text-blue-900 mr-4 p-1 hover:bg-blue-50 rounded transition-colors"
+                                                    title="Edit Site"
+                                                >
+                                                    <Icons.Edit2 />
+                                                </button>
+                                                <button 
+                                                    onClick={() => openModal('visit', { siteId: site.id })}
+                                                    className="text-green-600 hover:text-green-900 p-1 hover:bg-green-50 rounded transition-colors"
+                                                    title="Add Visit"
+                                                >
+                                                    <Icons.Plus />
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                        {sites.length === 0 && (
+                            <div className="text-center py-12">
+                                <p className="text-gray-500 text-lg">No sites added yet</p>
+                                <button 
+                                    onClick={() => openModal('site')}
+                                    className="mt-4 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+                                >
+                                    Add Your First Site
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+
+            // Visits management component
+            const renderVisits = () => (
+                <div className="space-y-6">
+                    <div className="flex justify-between items-center">
+                        <h2 className="text-xl font-semibold text-gray-900">Visit Management</h2>
+                        <button 
+                            onClick={() => openModal('visit')}
+                            className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center gap-2 transition-colors"
+                        >
+                            <Icons.Plus />
+                            Add Visit Record
+                        </button>
+                    </div>
+                    
+                    <div className="bg-white rounded-lg shadow-md overflow-hidden">
+                        <div className="overflow-x-auto">
+                            <table className="min-w-full divide-y divide-gray-200">
+                                <thead className="bg-gray-50">
+                                    <tr>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Site</th>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Visit Details</th>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Engineer</th>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Spares Cost</th>
+                                        <th className="px-6 py-3 text-left text-xs
